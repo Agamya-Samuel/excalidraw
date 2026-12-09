@@ -8,15 +8,16 @@ RUN corepack enable && yarn install --immutable
 
 RUN yarn workspace server build
 
+# Prune node_modules to production dependencies for this workspace only.
+RUN yarn workspaces focus server --production
+
 FROM node:24-slim AS runtime
 
 WORKDIR /app
 ENV NODE_ENV=production
 
-COPY server/package.json ./package.json
-COPY server/package-lock.json ./package-lock.json
-RUN npm ci --omit=dev --no-audit --no-fund
-
+COPY --from=build /opt/node_app/node_modules ./node_modules
+COPY --from=build /opt/node_app/server/package.json ./package.json
 COPY --from=build /opt/node_app/server/dist ./dist
 COPY --from=build /opt/node_app/server/migrations ./migrations
 

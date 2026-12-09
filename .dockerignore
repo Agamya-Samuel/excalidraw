@@ -12,8 +12,10 @@
 !packages/
 !scripts/
 !server/
+!mcp/
 !tsconfig.json
 !yarn.lock
+!.yarn/
 
 # keep (sub)sub directories at the end to exclude from explicit included
 # e.g. ./packages/excalidraw/{dist,node_modules}

@@ -74,6 +74,34 @@ services:
       MAX_FILE_BYTES: ${MAX_FILE_BYTES:-8388608}
     restart: unless-stopped
 
+  mcp:
+    image: ghcr.io/agamya-samuel/excalidraw-mcp:${IMAGE_TAG:-latest}
+    pull_policy: always
+    container_name: excalidraw-mcp
+    environment:
+      NODE_ENV: production
+      EXCALIDRAW_API_URL: http://api:8080
+      EXCALIDRAW_API_TOKEN: ${MCP_API_TOKEN:-}
+      MCP_TRANSPORT: ${MCP_TRANSPORT:-http}
+      MCP_PORT: "3005"
+    ports:
+      - "3005:3005"
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://localhost:3005/mcp', {method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method:'initialize',params:{protocolVersion:'2024-11-05',capabilities:{},clientInfo:{name:'health',version:'1'}}})}).then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
   db:
     image: postgres:17-alpine
     container_name: excalidraw-db

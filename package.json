@@ -6,7 +6,8 @@
     "excalidraw-app",
     "packages/*",
     "examples/*",
-    "server"
+    "server",
+    "mcp"
   ],
   "devDependencies": {
     "@babel/core": "7.26.9",

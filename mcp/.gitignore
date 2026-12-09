@@ -1,0 +1,5 @@
+# Local artifacts for the standalone MCP package.
+node_modules/
+dist/
+*.log
+.env

@@ -5,12 +5,14 @@ import rateLimit from "@fastify/rate-limit";
 import Fastify, { type FastifyInstance } from "fastify";
 import { ZodError } from "zod";
 
+import { resolveApiToken } from "./auth/apiTokens";
 import { bootstrapOwner } from "./auth/owner";
 import { SESSION_COOKIE, resolveSession } from "./auth/session";
 import { pool } from "./db";
 import { env } from "./env";
 import { HttpError } from "./errors";
 import { runMigrations } from "./migrate";
+import { registerAgentRoutes } from "./routes/agent";
 import { registerAuthRoutes } from "./routes/auth";
 import { registerDocumentRoutes } from "./routes/documents";
 import { registerFileRoutes } from "./routes/files";
@@ -18,6 +20,7 @@ import { registerInviteRoutes } from "./routes/invites";
 import { registerLegacyRoutes } from "./routes/legacy";
 import { registerPublicRoutes } from "./routes/public";
 import { registerSceneRoutes } from "./routes/scenes";
+import { registerTokenRoutes } from "./routes/tokens";
 
 export const buildApp = async (): Promise<FastifyInstance> => {
   const app = Fastify({
@@ -48,6 +51,15 @@ export const buildApp = async (): Promise<FastifyInstance> => {
     }
 
     req.authUser = await resolveSession(req.cookies[SESSION_COOKIE]);
+
+    // Non-browser clients (MCP server, scripts) authenticate with a personal
+    // access token sent as `Authorization: Bearer <token>`.
+    if (!req.authUser) {
+      const header = req.headers.authorization;
+      if (header?.startsWith("Bearer ")) {
+        req.authUser = await resolveApiToken(header.slice(7).trim());
+      }
+    }
   });
 
   app.get("/health", async () => ({ ok: true }));
@@ -55,12 +67,14 @@ export const buildApp = async (): Promise<FastifyInstance> => {
   app.register(
     async (api) => {
       registerAuthRoutes(api);
+      registerTokenRoutes(api);
       registerInviteRoutes(api);
       registerPublicRoutes(api);
       registerLegacyRoutes(api);
       registerSceneRoutes(api);
       registerFileRoutes(api);
       registerDocumentRoutes(api);
+      registerAgentRoutes(api);
     },
     { prefix: "/api" },
   );
